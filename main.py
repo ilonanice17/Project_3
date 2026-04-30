@@ -15,10 +15,10 @@ class QuoteApp:
         self.quotes = self._load_default_quotes()
         self.history_file = "quote_history.json"
         self.history = []
-        self._load_history()
-
-        # Интерфейс
+        
+        # ⚠️ ВАЖНО: Сначала создаём UI, потом загружаем историю
         self._setup_ui()
+        self._load_history()
 
     # ================= ДАННЫЕ =================
     def _load_default_quotes(self):
@@ -35,8 +35,10 @@ class QuoteApp:
         if os.path.exists(self.history_file):
             try:
                 with open(self.history_file, "r", encoding="utf-8") as f:
-                    self.history = json.load(f)
-            except (json.JSONDecodeError, TypeError):
+                    data = json.load(f)
+                    # Гарантируем, что загруженные данные — это список
+                    self.history = data if isinstance(data, list) else []
+            except (json.JSONDecodeError, TypeError, ValueError):
                 self.history = []
         self._refresh_history_display()
 
@@ -76,8 +78,8 @@ class QuoteApp:
 
         filtered = []
         for q in self.history:
-            match_author = not author_filter or author_filter in q["author"].lower()
-            match_theme = not theme_filter or theme_filter in q["theme"].lower()
+            match_author = not author_filter or author_filter in q.get("author", "").lower()
+            match_theme = not theme_filter or theme_filter in q.get("theme", "").lower()
             if match_author and match_theme:
                 filtered.append(q)
 
@@ -104,12 +106,12 @@ class QuoteApp:
         filter_frame = ttk.LabelFrame(main, text="Фильтр истории", padding=5)
         filter_frame.pack(pady=5, fill=tk.X)
 
-        ttk.Label(filter_frame, text="Автор:").pack(side=tk.LEFT)
         self.var_filter_author = tk.StringVar()
-        ttk.Entry(filter_frame, textvariable=self.var_filter_author, width=12).pack(side=tk.LEFT, padx=2)
-
-        ttk.Label(filter_frame, text="Тема:").pack(side=tk.LEFT)
         self.var_filter_theme = tk.StringVar()
+
+        ttk.Label(filter_frame, text="Автор:").pack(side=tk.LEFT)
+        ttk.Entry(filter_frame, textvariable=self.var_filter_author, width=12).pack(side=tk.LEFT, padx=2)
+        ttk.Label(filter_frame, text="Тема:").pack(side=tk.LEFT)
         ttk.Entry(filter_frame, textvariable=self.var_filter_theme, width=12).pack(side=tk.LEFT, padx=2)
 
         ttk.Button(filter_frame, text="Применить", command=self.apply_filter).pack(side=tk.LEFT, padx=5)
